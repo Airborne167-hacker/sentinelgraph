@@ -1,0 +1,23 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: juice-shop-risky-role
+  namespace: default
+rules:
+- apiGroups: [""]
+  resources: ["pods", "secrets", "configmaps"]
+  verbs: ["get", "list", "watch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: juice-shop-risky-binding
+  namespace: default
+subjects:
+- kind: ServiceAccount
+  name: juice-shop-sa
+  namespace: default
+roleRef:
+  kind: Role
+  name: juice-shop-risky-role
+  apiGroup: rbac.authorization.k8s.io
