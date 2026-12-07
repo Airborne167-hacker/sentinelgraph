@@ -1,0 +1,51 @@
+name: SentinelGraph Security Scan
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  attack-path-scan:
+    runs-on: ubuntu-latest
+
+    services:
+      neo4j:
+        image: neo4j:5.23-community
+        env:
+          NEO4J_AUTH: neo4j/sentinelgraph123
+        ports:
+          - 7687:7687
+          - 7474:7474
+        options: >-
+          --health-cmd "wget -q --spider http://localhost:7474 || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install kubernetes neo4j
+
+      - name: Wait for Neo4j to be ready
+        run: |
+          for i in {1..15}; do
+            curl -s http://localhost:7474 && break
+            echo "Waiting for Neo4j..."
+            sleep 5
+          done
+
+      - name: Run sample risk report (demo data)
+        run: |
+          cd attack-path-engine
+          python risk_report.py || echo "No live cluster in CI yet — this step will connect to a real cluster in Phase 4"
